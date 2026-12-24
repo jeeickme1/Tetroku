@@ -1,0 +1,18 @@
+# Tetroku 🍬
+
+[Android-APK herunterladen](https://github.com/jeeickme1/Tetroku/raw/refs/heads/main/dist/Tetroku.apk)
+
+Offline-Spiel für Android ab 8 mit aktueller Android System WebView. Die APK ist eine lokal signierte Testversion. Für Updates ohne Datenverlust muss derselbe Signaturschlüssel verwendet werden. Eine Deinstallation löscht den lokalen Rekord und die Partie.
+
+## Spielen
+
+Ziehe ein Teil aufs Blech oder tippe erst das Teil und dann die Position der linken oberen Ecke seines umschließenden Rechtecks an. Die Orientierung ist vorgegeben. Wenn alle drei Teile verbraucht sind, kommen drei neue. Unter den 17 Formen sind Herz, Krone, Ring, Treppe und Diagonale.
+
+Volle Zeilen, Spalten und 3×3-Boxen verschwinden gleichzeitig. Jedes Teil zählt 5 Punkte plus 1 je Stein. Für n gleichzeitig geräumte Gruppen kommen 50 × n² × Serie dazu. Die Serie beginnt bei 1 und steigt mit jedem weiteren Zug mit Abräumer. Ein Zug ohne Abräumer setzt sie zurück. Passt kein angebotenes Teil mehr, endet die Runde automatisch.
+
+## Entwicklung
+
+- Logik prüfen mit `node --test tests/game.test.js`.
+- Browserfassung lokal mit `python3 -m http.server 8123 --directory assets --bind 127.0.0.1` starten.
+- Für den Android-Build JDK 21, zip, Android SDK Platform 35 und Build Tools 35.0.0 installieren. ANDROID_HOME auf das SDK setzen und `./build.sh` ausführen. Alternativ BUILD_TOOLS und ANDROID_JAR direkt setzen.
+- Das Skript erzeugt bei Bedarf einen lokalen Debug-Schlüssel und prüft die APK mit apksigner. Für eigene Signierung KEYSTORE auf den Pfad eines eigenen Schlüssels und STORE_PASS sicher als Umgebungsvariable setzen. Schlüssel nicht einchecken.

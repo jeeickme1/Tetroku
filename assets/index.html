@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Tetroku</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;height:100vh;display:grid;place-items:center;background-color:#fff2dc;background-image:linear-gradient(90deg,#ff849324 50%,transparent 50%),linear-gradient(#ff849324 50%,transparent 50%);background-size:38px 38px;font:bold 4em system-ui;color:#552f49}
+main{width:min(96vw,55vh);font-size:min(.96vw,.55vh);text-align:center;position:relative}
+h1{font:1000 italic 14em/1.2 system-ui;margin:0;color:#ee3967;letter-spacing:-.07em;-webkit-text-stroke:1em white;paint-order:stroke fill;filter:drop-shadow(0 .045em #b53659);-webkit-text-stroke-width:.11em}
+h1 span{color:#18b8ac}
+header,section,footer{display:flex;align-items:center;justify-content:space-between}
+button{color:inherit;font:inherit;border:0;cursor:pointer;background:none;padding:0}
+header button,.badge{width:2em;height:2em;border-radius:50%;font-size:5em;background:#fffaf0;box-shadow:0 .12em #d49283;display:grid;place-items:center}
+header{margin:0 3em 4em}
+section{margin:0 2em 3em;gap:2em}
+.stat{flex:1;background:#fff9ed;border-radius:4em;box-shadow:0 .8em #e6a894;padding:1.6em 0}
+.stat:first-child{background:#087e83;color:white;box-shadow:0 .8em #095d66}
+small{font-size:2.9em;text-transform:uppercase;letter-spacing:.1em;display:block}
+strong{font-size:6em;line-height:1.2}
+#tray{background:linear-gradient(145deg,#eef5ff,#999eb9 28%,#646586 62%,#ccd1e4);padding:3.8em;border-radius:7em;box-shadow:inset 0 .6em #ffffff99,0 1.4em #55536c,0 2.4em 3em #84464355}
+#grid{display:grid;grid-template-columns:repeat(9,1fr);gap:.52em;background:#535373;padding:1.35em;border-radius:4em;box-shadow:0 .5em #fff7,inset 0 .6em 1em #302f4f}
+.tile{aspect-ratio:1;border-radius:24%;background:#c9cbe0;box-shadow:inset 0 .65em .8em #40426755}
+.alt{background:#a7aac9}
+.candy{position:relative;border-radius:30%;background:radial-gradient(ellipse at 48% 8%,#fff8,transparent 58%),linear-gradient(150deg,var(--light),var(--dark));box-shadow:inset 0 -.95em .3em #42092c40,inset 0 .5em .2em #fffa,inset 0 0 0 .38em #53123133,0 .5em .55em #28203a55}
+.candy:after{content:'';position:absolute;left:15%;top:16%;width:32%;height:15%;transform:rotate(-25deg);background:#fffd;border-radius:100%}
+.ghost{opacity:.68;outline:.5em solid white}
+#note{font-size:3.9em;margin:1.2em 0 .7em;height:1.4em}
+footer{gap:2em;margin:0 1em}
+.slot{flex:1;height:32em;border-radius:5em;background:#fffaf0cc;box-shadow:0 1em #dca397;display:grid;place-items:center}
+.selected{outline:.8em solid #0da7a3}
+.shape{display:grid;gap:.45em}
+#float{position:fixed;pointer-events:none;filter:drop-shadow(0 6px 5px #45204355)}
+#modal{position:fixed;inset:0;background:#32203eaa;display:grid;place-items:center;z-index:3;font-size:min(4.5vw,2.6vh);text-align:center}
+[hidden]{display:none!important}
+article{background:#fff7e6;border-radius:1.6em;padding:1.6em;width:19em;box-shadow:0 .45em #cf8b80}
+h2{margin:0;color:#cf2452}
+p{font-weight:500;line-height:1.45}
+article button{background:#087e83;color:white;padding:.7em 1.4em;border-radius:2em}
+</style>
+<main>
+<header><div class="badge">🍬</div><h1>Tetro<span>ku</span></h1><button id="help" aria-label="Spielregeln">?</button></header>
+<section><div class="stat"><small>Punkte</small><strong id="score"></strong></div><div class="stat"><small>Serie</small><strong id="combo"></strong></div><div class="stat"><small>👑 Rekord</small><strong id="best"></strong></div></section>
+<div id="tray"><div id="grid"></div></div>
+<div id="note">Zieh ein Teil aufs Blech!</div>
+<footer></footer>
+<div id="float"></div>
+</main>
+<div id="modal" hidden><article><h2></h2><p></p><button id="ok"></button></article></div>
+<script src="game.js"></script><script src="ui.js"></script>
+</html>
