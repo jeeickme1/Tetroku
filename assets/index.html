@@ -22,8 +22,6 @@ strong{font-size:6em;line-height:1.2}
 #grid{display:grid;grid-template-columns:repeat(9,1fr);gap:.52em;background:#535373;padding:1.35em;border-radius:4em;box-shadow:0 .5em #fff7,inset 0 .6em 1em #302f4f}
 .tile{aspect-ratio:1;border-radius:24%;background:#c9cbe0;box-shadow:inset 0 .65em .8em #40426755}
 .alt{background:#a7aac9}
-.candy{position:relative;border-radius:30%;background:radial-gradient(ellipse at 48% 8%,#fff8,transparent 58%),linear-gradient(150deg,var(--light),var(--dark));box-shadow:inset 0 -.95em .3em #42092c40,inset 0 .5em .2em #fffa,inset 0 0 0 .38em #53123133,0 .5em .55em #28203a55}
-.candy:after{content:'';position:absolute;left:15%;top:16%;width:32%;height:15%;transform:rotate(-25deg);background:#fffd;border-radius:100%}
 .ghost{opacity:.68;outline:.5em solid white}
 #note{font-size:3.9em;margin:1.2em 0 .7em;height:1.4em}
 footer{gap:2em;margin:0 1em}
@@ -37,15 +35,45 @@ article{background:#fff7e6;border-radius:1.6em;padding:1.6em;width:19em;box-shad
 h2{margin:0;color:#cf2452}
 p{font-weight:500;line-height:1.45}
 article button{background:#087e83;color:white;padding:.7em 1.4em;border-radius:2em}
+.cookie{position:relative;border-radius:35% 32% 38% 30%;background:
+ radial-gradient(circle at 29% 27%,#573022 8%,#a6592e 9%,transparent 12%),
+ radial-gradient(circle at 71% 38%,#522314 7%,transparent 10%),
+ radial-gradient(circle at 46% 68%,#673021 9%,transparent 12%),
+ radial-gradient(circle at 22% 56%,#fff5b9 3%,transparent 6%),
+ radial-gradient(circle at 72% 68%,#fff5b9 4%,transparent 7%),
+ radial-gradient(ellipse at 48% 41%,var(--light) 36%,var(--dark) 64%,#ae5925 68%,#67301c 78%);
+ box-shadow:inset 0 .45em .2em #ffefa570,0 .45em .35em #321a2166}
+#note{margin-bottom:0}
+#progress{font-size:3.3em;color:#854631;margin-bottom:1em}
+article{max-height:94vh;overflow:auto;touch-action:pan-y;padding:1.2em;box-shadow:inset 0 0 0 .25em #fff,inset 0 0 0 .4em #efc58a,0 .45em #b36444}
+article button{margin-top:.55em;width:100%;font-size:.94em;box-shadow:0 .16em #075359}
+article button.secondary{background:#ffdfb6;color:#693722;box-shadow:0 .16em #dea265}
+article p{font-size:.9em;margin:.7em 0}
+#modal.home{background:inherit}
+.home article{padding:1.5em}
+.home h2{font-size:2.8em;font-style:italic;letter-spacing:-.07em;text-shadow:0 .06em #ffbb84}
+.sample{display:flex;justify-content:center;gap:.45em;margin:.9em}
+.sample div{width:2.6em;height:2.6em;transform:rotate(-12deg)}
+.sample div:nth-child(2){transform:translateY(-.45em) rotate(10deg)}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:.35em}
+.choices button{margin:0;padding:0;display:grid;place-items:center;height:3.45em;background:#f8dfbf;box-shadow:none;border-radius:.65em}
+.choices button[aria-pressed=true]{background:#fff;outline:.17em solid #087e83}
+.choices .shape{gap:.06em}
+.choices .cookie{box-shadow:none}
+button:disabled{opacity:.45}
+input{width:100%;font:inherit;border:2px solid #d88a55;border-radius:.6em;padding:.6em;user-select:text;touch-action:auto}
+.rank{display:flex;justify-content:space-between;font-size:.86em;padding:.32em 0;border-bottom:1px dashed #d69a72;gap:.4em}
+.rank span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank b{color:#087e83}
 </style>
 <main>
-<header><div class="badge">🍬</div><h1>Tetro<span>ku</span></h1><button id="help" aria-label="Spielregeln">?</button></header>
+<header><button id="menu" aria-label="Menü">☰</button><h1>Tetro<span>ku</span></h1><button id="help" aria-label="Spielregeln">?</button></header>
 <section><div class="stat"><small>Punkte</small><strong id="score"></strong></div><div class="stat"><small>Serie</small><strong id="combo"></strong></div><div class="stat"><small>👑 Rekord</small><strong id="best"></strong></div></section>
 <div id="tray"><div id="grid"></div></div>
 <div id="note">Zieh ein Teil aufs Blech!</div>
-<footer></footer>
+<div id="progress"></div><footer></footer>
 <div id="float"></div>
 </main>
-<div id="modal" hidden><article><h2></h2><p></p><button id="ok"></button></article></div>
+<div id="modal" hidden><article></article></div>
 <script src="game.js"></script><script src="ui.js"></script>
 </html>

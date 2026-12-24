@@ -50,3 +50,48 @@ test('All five specials fit at edges in every orientation',()=>{
   assert.ok(!g.fits(p,10-p.w,9-p.h))
  }
 })
+
+test('16 distinct active shapes and three reserves',()=>{
+ for(let n=0;n<100;n++){
+  const g=new Game()
+  assert.equal(new Set(g.active).size,16)
+  assert.equal(g.reserve.length,3)
+  assert.ok(g.hand.every(p=>g.active.includes(p.id)))
+ }
+})
+test('Exchange before next deal, carry excess, repeat after another 30',()=>{
+ const g=new Game()
+ const out=g.active[0], into=g.reserve[0]
+ g.progress=29
+ g.hand=[single,null,null]
+ g.board.fill(1,1,9)
+ for(let i=1;i<9;i++)g.board[i*9]=1
+ assert.equal(g.play(0,0,0).over,false)
+ assert.ok(g.pending)
+ assert.ok(g.hand.every(p=>!p))
+ assert.equal(g.exchange(out,out),false)
+ assert.ok(g.exchange(out,into))
+ assert.ok(g.reserve.includes(out))
+ assert.ok(g.active.includes(into))
+ assert.equal(g.progress,1)
+ assert.ok(g.hand.every(p=>g.active.includes(p.id)))
+ assert.equal(g.exchange(into,out),false)
+ g.progress+=28
+ g.hand[0]=single
+ g.board.fill(1,1,9)
+ const remaining=g.hand.slice(1)
+ g.play(0,0,0)
+ assert.ok(g.exchange(into,out))
+ assert.deepEqual(g.hand.slice(1),remaining)
+ assert.equal(g.progress,0)
+})
+test('Top ten retains previous ties and sorts new entries',()=>{
+ const {ranked,qualifies}=require('../assets/game')
+ let scores=[]
+ for(let i=1;i<=10;i++)scores=ranked(scores,i,'Name')
+ assert.ok(!qualifies(scores,1))
+ scores=ranked(scores,11,' Max ')
+ assert.equal(scores.length,10)
+ assert.equal(scores[0].name,'Max')
+ assert.equal(scores[9].score,2)
+})

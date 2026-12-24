@@ -6,7 +6,9 @@ Offline-Spiel für Android ab 8 mit aktueller Android System WebView. Die APK is
 
 ## Spielen
 
-Ziehe ein Teil aufs Blech oder tippe erst das Teil und dann die Position der linken oberen Ecke seines umschließenden Rechtecks an. Die Orientierung ist vorgegeben. Wenn alle drei Teile verbraucht sind, kommen drei neue. Unter den 17 Formen sind Herz, Krone, Ring, Treppe und Diagonale.
+Ziehe ein Teil aufs Blech oder tippe erst das Teil und dann die Position der linken oberen Ecke seines umschließenden Rechtecks an. Die Orientierung ist vorgegeben. Wenn alle drei Teile verbraucht sind, kommen drei neue. Von 19 Formen sind pro Partie 16 zufällig aktiv. Zu den Sonderformen gehören Herz, Krone, Ring, Treppe, Diagonale, Kreuz und Becher. Nach jeweils 30 geräumten Gruppen tauschst du eine aktive Form gegen eine der drei Reserveformen aus. Bereits angebotene Teile bleiben erhalten. Überzählige Gruppen zählen für den nächsten Tausch.
+
+Im Startmenü kannst du die Partie fortsetzen oder die App mit „Ende“ schließen. Die lokale Bestenliste speichert bis zu 10 Ergebnisse. Nach Spielende kannst du bei einer Platzierung deinen Namen eintragen. Bei Gleichstand hat der ältere Eintrag Vorrang.
 
 Volle Zeilen, Spalten und 3×3-Boxen verschwinden gleichzeitig. Jedes Teil zählt 5 Punkte plus 1 je Stein. Für n gleichzeitig geräumte Gruppen kommen 50 × n² × Serie dazu. Die Serie beginnt bei 1 und steigt mit jedem weiteren Zug mit Abräumer. Ein Zug ohne Abräumer setzt sie zurück. Passt kein angebotenes Teil mehr, endet die Runde automatisch.
 

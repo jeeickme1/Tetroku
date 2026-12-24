@@ -1,17 +1,19 @@
 const $=s=>document.querySelector(s)
-const colors=['','ff608c dc174e','54edd3 009990','ffdd53 f78c14','b58aff 7842d4','67d7ff 2070dc','c4f663 62ad23']
+const colors=['','ffda8b df8e38','ffadb0 e36061','ffefb9 e3a24b','c89568 8f4e2d','bde98b 79a64e','dfbbff ab75ca']
 const grid=$('#grid'), rack=$('footer'), floating=$('#float'), modal=$('#modal')
 const game=new Game()
-let best=0, selected=-1, drag=null
+let scores=[], recorded=false, best=0, selected=-1, drag=null
 try{
  const saved=JSON.parse(localStorage.tetroku)
  best=saved.best
+ scores=saved.scores||[]
+ recorded=!!saved.recorded
  Object.assign(game,saved.game)
 }catch{}
 function paint(el,c){
  if(!c) return
  const [light,dark]=colors[c].split(' ')
- el.classList.add('candy')
+ el.classList.add('cookie')
  el.style.setProperty('--light','#'+light)
  el.style.setProperty('--dark','#'+dark)
 }
@@ -38,6 +40,8 @@ function shape(p,size){
  return el
 }
 function render(){
+ $('#progress').textContent='Formtausch · '+game.progress+' / 30'
+
  board()
  $('#score').textContent=game.score
  $('#best').textContent=best
@@ -53,25 +57,9 @@ function render(){
   rack.append(el)
  })
 }
-function dialog(end){
- modal.hidden=false
- $('h2').textContent=end?'Blech voll!':'So geht’s'
- $('p').textContent=end?'Kein Teil passt mehr. '+game.score+' Punkte · Rekord '+best:
- 'Zieh alle drei Teile aufs Blech, dann gibt’s Nachschub. Alternativ Teil und linke obere Ecke antippen. Volle Reihen, Spalten und 3×3-Felder verschwinden. Jedes Teil bringt 5 Punkte plus 1 je Stein. Räumst du n Linien oder Felder auf einmal, erhältst du 50 × n² × Serie extra. Jeder Abräumer in Folge erhöht die Serie!'
- $('#ok').textContent=end?'Neue Runde':'Weiter'
- $('#ok').onclick=()=>{
-  modal.hidden=true
-  if(end){
-   Object.assign(game,new Game())
-   save()
-   $('#note').textContent='Zieh ein Teil aufs Blech!'
-   render()
-  }
- }
-}
 function save(){
  best=Math.max(best,game.score)
- try{localStorage.tetroku=JSON.stringify({game,best})}catch{}
+ try{localStorage.tetroku=JSON.stringify({game,best,scores,recorded})}catch{}
 }
 function place(x,y){
  const result=game.play(selected,x,y)
@@ -81,7 +69,8 @@ function place(x,y){
  render()
  $('#note').textContent='+'+result.gain+' Punkte'+(result.count?'  ·  '+result.count+' geräumt  ·  Serie ×'+game.streak:'')
  result.cleared.forEach(k=>grid.children[k].animate([{background:'white',transform:'scale(1.2)'},{transform:'scale(1)'}],350))
- if(result.over) dialog(true)
+ if(result.over) finish()
+ else if(game.pending) exchangeMenu()
 }
 function metrics(){
  const r=grid.children[0].getBoundingClientRect()
@@ -132,6 +121,152 @@ grid.onpointerdown=e=>{
  const {r,step}=metrics()
  place(Math.floor((e.clientX-r.left)/step),Math.floor((e.clientY-r.top)/step))
 }
-$('#help').onclick=()=>dialog(false)
+const panel=$('article')
+function show(title,text=''){
+ modal.hidden=false
+ modal.className=''
+ panel.replaceChildren()
+ const heading=document.createElement('h2')
+ heading.textContent=title
+ panel.append(heading)
+ if(text){
+  const summary=document.createElement('p')
+  summary.textContent=text
+  panel.append(summary)
+ }
+}
+function action(label,fn,secondary=false){
+ const btn=document.createElement('button')
+ btn.textContent=label
+ btn.onclick=fn
+ if(secondary)btn.className='secondary'
+ panel.append(btn)
+ return btn
+}
+function resume(){
+ modal.hidden=true
+ render()
+ if(game.pending) exchangeMenu()
+ else if(!game.moves()) finish()
+}
+function start(){
+ Object.assign(game,new Game())
+ recorded=false
+ selected=-1
+ $('#note').textContent='Zieh einen Keks aufs Blech!'
+ save()
+ resume()
+}
+function menu(){
+ show('Tetroku','Kekse legen · Blech leeren')
+ modal.className='home'
+ const sample=document.createElement('div')
+ sample.className='sample'
+ for(const c of [2,1,4]){
+  const cookie=document.createElement('div')
+  paint(cookie,c)
+  sample.append(cookie)
+ }
+ panel.prepend(sample)
+ if(game.score && !recorded){
+  action('Fortsetzen · '+game.score,resume)
+  action('Neues Spiel',()=>{
+   show('Neu starten?','Die laufende Partie geht verloren.')
+   action('Neu starten',start)
+   action('Zurück',menu,true)
+  },true)
+ }else action('Neues Spiel',start)
+ action('Bestenliste',leaderboard,true)
+ action('Spielregeln',()=>rules(menu),true)
+ action('Ende',()=>{
+  save()
+  if(location.protocol==='file:' && /Android/.test(navigator.userAgent)){
+   location.href='tetroku://exit'
+  }else{
+   show('Bis bald!','Du kannst diesen Tab jetzt schließen.')
+   action('Zum Startmenü',menu)
+  }
+ },true)
+}
+function rules(back){
+ show('So geht’s','Zieh drei Teile nacheinander aufs Blech oder tippe Teil und linke obere Ecke an. Volle Reihen, Spalten und 3×3-Boxen verschwinden. Pro Teil gibt’s 5 Punkte plus 1 je Keks. Für n geräumte Gruppen kommen 50 × n² × Serie dazu. Jeder Abräumer in Folge erhöht die Serie. 16 von 19 Formen sind aktiv. Nach je 30 Gruppen tauschst du eine Form für künftige Teile aus.')
+ action('Zurück',back)
+}
+function leaderboard(){
+ show('Bestenliste',scores.length?'Top 10 auf diesem Gerät':'Noch keine Einträge')
+ scores.forEach(({name,score},i)=>{
+  const row=document.createElement('div')
+  row.className='rank'
+  const label=document.createElement('span')
+  label.textContent=(i+1)+'. '+name
+  const points=document.createElement('b')
+  points.textContent=score
+  row.append(label,points)
+  panel.append(row)
+ })
+ action('Startmenü',menu)
+}
+function finish(){
+ if(!recorded && qualifies(scores,game.score)){
+  show('Top 10!',game.score+' Punkte · Wie heißt du?')
+  const input=document.createElement('input')
+  input.maxLength=16
+  input.placeholder='Dein Name'
+  input.setAttribute('aria-label','Dein Name')
+  panel.append(input)
+  const submit=()=>{
+   if(recorded)return
+   scores=ranked(scores,game.score,input.value)
+   recorded=true
+   save()
+   leaderboard()
+  }
+  input.onkeydown=e=>{if(e.key==='Enter')submit()}
+  action('Eintragen',submit)
+  action('Ohne Eintrag',()=>{recorded=true;save();menu()},true)
+ }else{
+  recorded=true
+  save()
+  show('Blech voll!',game.score+' Punkte · Rekord '+best)
+  action('Neue Runde',start)
+  action('Startmenü',menu,true)
+ }
+}
+function exchangeMenu(){
+ show('Formtausch','Welche Form soll wegfallen?')
+ let outgoing,incoming
+ function options(ids,select){
+  const list=document.createElement('div')
+  list.className='choices'
+  panel.append(list)
+  ids.forEach(id=>{
+   const p=piece(id,0,1)
+   const btn=document.createElement('button')
+   btn.setAttribute('aria-label','Form '+(id+1))
+   btn.append(shape(p,Math.min(.86,2.9/Math.max(p.w,p.h))+'em'))
+   btn.onclick=()=>{
+    for(const item of list.children)item.setAttribute('aria-pressed',String(item===btn))
+    select(id)
+    confirm.disabled=outgoing===undefined||incoming===undefined
+   }
+   list.append(btn)
+  })
+ }
+ options(game.active,id=>outgoing=id)
+ const question=document.createElement('p')
+ question.textContent='Welche kommt dafür dazu?'
+ panel.append(question)
+ options(game.reserve,id=>incoming=id)
+ const confirm=action('Tauschen',()=>{
+  if(game.exchange(outgoing,incoming)){
+   save()
+   resume()
+  }
+ })
+ confirm.disabled=true
+}
+$('#menu').onclick=menu
+$('#help').onclick=()=>rules(resume)
 render()
-if(!game.moves())dialog(true)
+if(!recorded && !game.pending && !game.moves())finish()
+else menu()

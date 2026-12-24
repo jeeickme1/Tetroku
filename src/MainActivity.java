@@ -30,6 +30,14 @@ public class MainActivity extends Activity {
             });
         }
         setContentView(root);
+        view.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView web, android.webkit.WebResourceRequest request) {
+                if (request.isForMainFrame() && "tetroku://exit".equals(request.getUrl().toString())) {
+                    finishAndRemoveTask();
+                }
+                return true;
+            }
+        });
         view.loadUrl("file:///android_asset/index.html");
     }
 }

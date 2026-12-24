@@ -2,7 +2,9 @@ const shapes = [
  '1','11','111','1111','11/11','10/11','100/111','001/111',
  '111/010','110/011','011/110','11111',
  // Herz, Krone, Ring, Treppe und Diagonale
- '101/111/010','10101/11111','111/101/111','100/110/011','100/010/001'
+ '101/111/010','10101/11111','111/101/111','100/110/011','100/010/001',
+ // Kreuz und Becher
+ '010/111/010','101/111'
 ]
 function piece(id, turns, color){
  let rows=shapes[id].split('/')
@@ -10,23 +12,35 @@ function piece(id, turns, color){
    rows=Array.from(rows[0],(_,x)=>rows.map(r=>r[x]).reverse().join(''))
  const cells=[]
  rows.forEach((row,y)=>[...row].forEach((v,x)=>{if(v==='1') cells.push([x,y])}))
- return {cells,w:rows[0].length,h:rows.length,color}
+ return {id,cells,w:rows[0].length,h:rows.length,color}
 }
 const nine=Array.from({length:9},(_,i)=>i)
 const groups=nine.flatMap(i=>[
  nine.map(j=>9*i+j),nine.map(j=>9*j+i),
  nine.map(j=>27*Math.floor(i/3)+3*(i%3)+9*Math.floor(j/3)+j%3)
 ])
+function qualifies(scores,score){
+ return score>0 && (scores.length<10 || score>scores[9].score)
+}
+function ranked(scores,score,name){
+ if(!qualifies(scores,score)) return scores
+ return [...scores,{score,name:name.trim().slice(0,16)||'Gast'}]
+   .sort((a,b)=>b.score-a.score).slice(0,10)
+}
 class Game {
  constructor(){
   this.board=Array(81).fill(0)
   this.score=this.streak=0
+  this.active=shapes.map((_,i)=>i)
+  while(this.active.length>shapes.length-3)
+   this.active.splice(Math.floor(Math.random()*this.active.length),1)
+  this.progress=0
   this.deal()
  }
  deal(){
   const rand=n=>Math.floor(Math.random()*n)
   const start=rand(6)
-  this.hand=[0,1,2].map(i=>piece(rand(shapes.length),rand(4),1+(start+5*i)%6))
+  this.hand=[0,1,2].map(i=>piece(this.active[rand(this.active.length)],rand(4),1+(start+5*i)%6))
  }
  fits(p,x,y){
   return p && x>=0 && y>=0 && x+p.w<=9 && y+p.h<=9 &&
@@ -35,7 +49,21 @@ class Game {
  moves(){
   return this.hand.some(p=>p && nine.some(y=>nine.some(x=>this.fits(p,x,y))))
  }
+ get reserve(){
+  return shapes.map((_,i)=>i).filter(i=>!this.active.includes(i))
+ }
+ get pending(){
+  return this.progress>=30 && (!this.hand.some(Boolean)||this.moves())
+ }
+ exchange(outgoing,incoming){
+  if(!this.pending || !this.active.includes(outgoing) || !this.reserve.includes(incoming)) return false
+  this.active[this.active.indexOf(outgoing)]=incoming
+  this.progress-=30
+  if(!this.hand.some(Boolean)) this.deal()
+  return true
+ }
  play(i,x,y){
+  if(this.pending) return null
   const p=this.hand[i]
   if(!this.fits(p,x,y)) return null
   for(const [a,b] of p.cells) this.board[(y+b)*9+x+a]=p.color
@@ -46,8 +74,9 @@ class Game {
   this.streak=full.length ? this.streak+1 : 0
   const gain=5+p.cells.length+50*full.length**2*this.streak
   this.score+=gain
-  if(this.hand.every(p=>!p)) this.deal()
-  return {gain,cleared,count:full.length,over:!this.moves()}
+  this.progress+=full.length
+  if(this.progress<30 && !this.hand.some(Boolean)) this.deal()
+  return {gain,cleared,count:full.length,over:!this.pending && !this.moves()}
  }
 }
-if(typeof module!=='undefined') module.exports={Game,piece,groups}
+if(typeof module!=='undefined') module.exports={Game,piece,groups,qualifies,ranked}
