@@ -20,5 +20,7 @@ if [[ -z ${KEYSTORE:-} ]]; then
   keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
  fi
 fi
-"$bt/apksigner" sign --ks "$key" --ks-pass env:STORE_PASS --out dist/Tetroku.apk "$out/app.apk"
-"$bt/apksigner" verify --verbose dist/Tetroku.apk
+version=$(grep -oE 'android:versionName="[0-9.]+"' AndroidManifest.xml | cut -d'"' -f2)
+apk="dist/Tetroku-$version.apk"
+"$bt/apksigner" sign --ks "$key" --ks-pass env:STORE_PASS --out "$apk" "$out/app.apk"
+"$bt/apksigner" verify --verbose "$apk"

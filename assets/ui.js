@@ -10,11 +10,18 @@ try{
  recorded=!!saved.recorded
  Object.assign(game,saved.game)
  if(saved.game.exchanged===undefined) game.exchanged=true
+ if(!saved.game.seeds){
+  game.seeds=game.board.map(c=>c?newSeed():null)
+  for(const p of game.hand)if(p)for(const cell of p.cells)cell.push(newSeed())
+  game.clearedThisHand=game.streak>0 && game.hand.includes(null)
+  save()
+ }
 }catch{}
-function paint(el,c){
+function paint(el,c,seed){
  if(!c) return
  const [light,dark]=colors[c].split(' ')
  el.classList.add('cookie')
+ el.style.setProperty('--topping',topping(seed))
  el.style.setProperty('--light','#'+light)
  el.style.setProperty('--dark','#'+dark)
 }
@@ -23,7 +30,7 @@ function board(){
  game.board.forEach((c,i)=>{
   const el=document.createElement('div')
   el.className='tile'+((Math.floor(i/27)+Math.floor(i%9/3))%2?' alt':'')
-  paint(el,c)
+  paint(el,c,game.seeds[i])
   grid.append(el)
  })
 }
@@ -32,10 +39,10 @@ function shape(p,size){
  el.className='shape'
  el.style.gridTemplateColumns='repeat('+p.w+','+size+')'
  el.style.gridTemplateRows='repeat('+p.h+','+size+')'
- p.cells.forEach(([x,y])=>{
+ p.cells.forEach(([x,y,seed])=>{
   const block=document.createElement('div')
   block.style.gridArea=(y+1)+' / '+(x+1)
-  paint(block,p.color)
+  paint(block,p.color,seed)
   el.append(block)
  })
  return el
@@ -103,9 +110,9 @@ function move(e){
  drag.col=x
  drag.row=y
  board()
- if(game.fits(p,x,y))p.cells.forEach(([a,b])=>{
+ if(game.fits(p,x,y))p.cells.forEach(([a,b,seed])=>{
   const tile=grid.children[9*(y+b)+x+a]
-  paint(tile,p.color)
+  paint(tile,p.color,seed)
   tile.classList.add('ghost')
  })
 }
@@ -167,7 +174,7 @@ function menu(){
  sample.className='sample'
  for(const c of [2,1,4]){
   const cookie=document.createElement('div')
-  paint(cookie,c)
+  paint(cookie,c,999+(c===4?0:c))
   sample.append(cookie)
  }
  panel.prepend(sample)
@@ -192,7 +199,7 @@ function menu(){
  },true)
 }
 function rules(back){
- show('So geht’s','Zieh drei Teile nacheinander aufs Blech oder tippe Teil und linke obere Ecke an. Volle Reihen, Spalten und 3×3-Boxen verschwinden. Pro Teil gibt’s 5 Punkte plus 1 je Keks. Für n geräumte Gruppen kommen 50 × n² × Serie dazu. Jeder Abräumer in Folge erhöht die Serie. Graue Teile passen gerade nicht. Nach 5, 10 und 15 Gruppen kommen schwierigere Formen dazu. Nach je 15 Gruppen tauschst du eine Form für künftige Teile aus.')
+ show('So geht’s','Zieh drei Teile nacheinander aufs Blech oder tippe Teil und linke obere Ecke an. Volle Reihen, Spalten und 3×3-Boxen verschwinden. Pro Teil gibt’s 5 Punkte plus 1 je Keks. Für n geräumte Gruppen kommen 50 × n² × Serie dazu. Jeder Abräumer erhöht die Serie. Sie endet erst nach einem ganzen Dreiersatz ohne Räumung. Graue Teile passen gerade nicht. Nach 5, 10 und 15 Gruppen kommen schwierigere Formen dazu. Nach je 15 Gruppen tauschst du eine Form für künftige Teile aus.')
  action('Zurück',back)
 }
 function leaderboard(){

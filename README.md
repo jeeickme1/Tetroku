@@ -1,6 +1,6 @@
 # Tetroku 🍬
 
-[Android-APK herunterladen](https://github.com/jeeickme1/Tetroku/raw/refs/heads/main/dist/Tetroku.apk)
+[Android-APK herunterladen](https://github.com/jeeickme1/Tetroku/raw/refs/heads/main/dist/Tetroku-1.3.apk)
 
 Offline-Spiel für Android ab 8 mit aktueller Android System WebView. Die APK ist eine lokal signierte Testversion. Für Updates ohne Datenverlust muss derselbe Signaturschlüssel verwendet werden. Eine Deinstallation löscht den lokalen Rekord und die Partie.
 
@@ -10,7 +10,7 @@ Ziehe ein Teil aufs Blech oder tippe erst das Teil und dann die Position der lin
 
 Im Startmenü kannst du die Partie fortsetzen oder die App mit „Ende“ schließen. Die lokale Bestenliste speichert bis zu 10 Ergebnisse. Nach Spielende kannst du bei einer Platzierung deinen Namen eintragen. Bei Gleichstand hat der ältere Eintrag Vorrang.
 
-Volle Zeilen, Spalten und 3×3-Boxen verschwinden gleichzeitig. Jedes Teil zählt 5 Punkte plus 1 je Stein. Für n gleichzeitig geräumte Gruppen kommen 50 × n² × Serie dazu. Die Serie beginnt bei 1 und steigt mit jedem weiteren Zug mit Abräumer. Ein Zug ohne Abräumer setzt sie zurück. Passt kein angebotenes Teil mehr, endet die Runde automatisch.
+Volle Zeilen, Spalten und 3×3-Boxen verschwinden gleichzeitig. Jedes Teil zählt 5 Punkte plus 1 je Stein. Für n gleichzeitig geräumte Gruppen kommen 50 × n² × Serie dazu. Die Serie beginnt bei 1 und steigt mit jedem weiteren Zug mit Abräumer. Erst ein kompletter Dreiersatz ohne Räumung setzt sie zurück. Passt kein angebotenes Teil mehr, endet die Runde automatisch.
 
 ## Entwicklung
 

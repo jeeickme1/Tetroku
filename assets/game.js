@@ -9,12 +9,13 @@ const shapes = [
 const exchangeInterval=15
 // Number of cleared groups needed for each shape in the first round.
 const unlockAt=[0,0,0,0,0,0, 5,5,5,5,5,5, 15,15,15,10,10,10,10]
+function newSeed(){return Math.floor(Math.random()*4294967296)}
 function piece(id, turns, color){
  let rows=shapes[id].split('/')
  for(let t=0;t<turns;t++)
    rows=Array.from(rows[0],(_,x)=>rows.map(r=>r[x]).reverse().join(''))
  const cells=[]
- rows.forEach((row,y)=>[...row].forEach((v,x)=>{if(v==='1') cells.push([x,y])}))
+ rows.forEach((row,y)=>[...row].forEach((v,x)=>{if(v==='1') cells.push([x,y,newSeed()])}))
  return {id,cells,w:rows[0].length,h:rows.length,color}
 }
 const nine=Array.from({length:9},(_,i)=>i)
@@ -32,6 +33,7 @@ function ranked(scores,score,name){
 }
 class Game {
  constructor(){
+  this.seeds=Array(81).fill(null)
   this.board=Array(81).fill(0)
   this.score=this.streak=0
   this.active=shapes.map((_,i)=>i)
@@ -45,6 +47,7 @@ class Game {
   return this.active.filter(id=>this.exchanged || this.progress>=unlockAt[id])
  }
  deal(){
+  this.clearedThisHand=false
   const pool=this.available
   const rand=n=>Math.floor(Math.random()*n)
   const start=rand(6)
@@ -78,12 +81,24 @@ class Game {
   if(this.pending) return null
   const p=this.hand[i]
   if(!this.fits(p,x,y)) return null
-  for(const [a,b] of p.cells) this.board[(y+b)*9+x+a]=p.color
+  for(const [a,b,seed] of p.cells){
+   const index=(y+b)*9+x+a
+   this.board[index]=p.color
+   this.seeds[index]=seed
+  }
   this.hand[i]=null
   const full=groups.filter(g=>g.every(k=>this.board[k]))
   const cleared=[...new Set(full.flat())]
-  cleared.forEach(k=>this.board[k]=0)
-  this.streak=full.length ? this.streak+1 : 0
+  for(const k of cleared){
+   this.board[k]=0
+   this.seeds[k]=null
+  }
+  if(full.length){
+   this.streak++
+   this.clearedThisHand=true
+  }else if(!this.hand.some(Boolean) && !this.clearedThisHand){
+   this.streak=0
+  }
   const gain=5+p.cells.length+50*full.length**2*this.streak
   this.score+=gain
   this.progress+=full.length
