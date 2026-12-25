@@ -59,10 +59,10 @@ test('16 distinct active shapes and three reserves',()=>{
   assert.ok(g.hand.every(p=>g.active.includes(p.id)))
  }
 })
-test('Exchange before next deal, carry excess, repeat after another 30',()=>{
+test('Exchange before next deal, carry excess, repeat after another 15',()=>{
  const g=new Game()
  const out=g.active[0], into=g.reserve[0]
- g.progress=29
+ g.progress=14
  g.hand=[single,null,null]
  g.board.fill(1,1,9)
  for(let i=1;i<9;i++)g.board[i*9]=1
@@ -76,7 +76,7 @@ test('Exchange before next deal, carry excess, repeat after another 30',()=>{
  assert.equal(g.progress,1)
  assert.ok(g.hand.every(p=>g.active.includes(p.id)))
  assert.equal(g.exchange(into,out),false)
- g.progress+=28
+ g.progress+=13
  g.hand[0]=single
  g.board.fill(1,1,9)
  const remaining=g.hand.slice(1)
@@ -94,4 +94,27 @@ test('Top ten retains previous ties and sorts new entries',()=>{
  assert.equal(scores.length,10)
  assert.equal(scores[0].name,'Max')
  assert.equal(scores[9].score,2)
+})
+
+test('Deals unlock in stages and stay unlocked after a swap',()=>{
+ const g=new Game()
+ for(const [progress,limit] of [[0,6],[4,6],[5,12],[9,12],[10,16],[14,16],[15,19]]){
+  g.progress=progress
+  const expected=g.active.filter(id=>limit===16 ? id<12 || id>=15 : id<limit)
+  assert.deepEqual(g.available,expected)
+  assert.equal(g.pending,progress===15)
+  g.deal()
+  assert.ok(g.hand.every(p=>g.available.includes(p.id)))
+ }
+ assert.ok(g.exchange(g.active[0],g.reserve[0]))
+ assert.deepEqual(g.available,g.active)
+})
+test('A blocked horizontal piece becomes playable after clearing a row',()=>{
+ const g=new Game()
+ g.board=g.board.map((_,i)=>i%2)
+ g.board.fill(1,1,9)
+ g.hand=[single,piece(1,0,2),null]
+ assert.equal(g.canPlace(g.hand[1]),false)
+ g.play(0,0,0)
+ assert.equal(g.canPlace(g.hand[1]),true)
 })

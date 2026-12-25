@@ -9,6 +9,7 @@ try{
  scores=saved.scores||[]
  recorded=!!saved.recorded
  Object.assign(game,saved.game)
+ if(saved.game.exchanged===undefined) game.exchanged=true
 }catch{}
 function paint(el,c){
  if(!c) return
@@ -40,7 +41,7 @@ function shape(p,size){
  return el
 }
 function render(){
- $('#progress').textContent='Formtausch · '+game.progress+' / 30'
+ $('#progress').textContent='Formtausch · '+game.progress+' / '+exchangeInterval
 
  board()
  $('#score').textContent=game.score
@@ -52,7 +53,9 @@ function render(){
   el.className='slot'+(i===selected?' selected':'')
   if(p){
    el.append(shape(p,Math.min(7,26/Math.max(p.w,p.h))+'em'))
-   el.onpointerdown=e=>begin(e,i)
+   el.disabled=!game.canPlace(p)
+   if(el.disabled)el.setAttribute('aria-label','Passt momentan nicht')
+   else el.onpointerdown=e=>begin(e,i)
   }else el.style.opacity=.4
   rack.append(el)
  })
@@ -189,7 +192,7 @@ function menu(){
  },true)
 }
 function rules(back){
- show('So geht’s','Zieh drei Teile nacheinander aufs Blech oder tippe Teil und linke obere Ecke an. Volle Reihen, Spalten und 3×3-Boxen verschwinden. Pro Teil gibt’s 5 Punkte plus 1 je Keks. Für n geräumte Gruppen kommen 50 × n² × Serie dazu. Jeder Abräumer in Folge erhöht die Serie. 16 von 19 Formen sind aktiv. Nach je 30 Gruppen tauschst du eine Form für künftige Teile aus.')
+ show('So geht’s','Zieh drei Teile nacheinander aufs Blech oder tippe Teil und linke obere Ecke an. Volle Reihen, Spalten und 3×3-Boxen verschwinden. Pro Teil gibt’s 5 Punkte plus 1 je Keks. Für n geräumte Gruppen kommen 50 × n² × Serie dazu. Jeder Abräumer in Folge erhöht die Serie. Graue Teile passen gerade nicht. Nach 5, 10 und 15 Gruppen kommen schwierigere Formen dazu. Nach je 15 Gruppen tauschst du eine Form für künftige Teile aus.')
  action('Zurück',back)
 }
 function leaderboard(){
