@@ -1,15 +1,24 @@
 const $=s=>document.querySelector(s)
-const colors=['','ffda8b df8e38','ffadb0 e36061','ffefb9 e3a24b','c89568 8f4e2d','bde98b 79a64e','dfbbff ab75ca']
+const bakingColors=[
+ 'fff2cd f5d599','ffebbb f3c582','ffe4a8 edb568','ffdb92 e59d49','ffd078 d78936',
+ 'ffbe49 c16a1d','ffba45 bf661b','ffb540 bd621a','ffaf39 b65c17','ffa832 ad5014',
+ 'a35a32 663419'
+]
 const grid=$('#grid'), rack=$('footer'), floating=$('#float'), modal=$('#modal')
 const game=new Game()
-let scores=[], recorded=false, best=0, selected=-1, drag=null
+let previewEnabled=true, scores=[], recorded=false, best=0, selected=-1, drag=null
 try{
  const saved=JSON.parse(localStorage.tetroku)
+ previewEnabled=saved.previewEnabled!==false
  best=saved.best
  scores=saved.scores||[]
  recorded=!!saved.recorded
  Object.assign(game,saved.game)
- if(saved.game.exchanged===undefined) game.exchanged=true
+ // Older saves recorded only whether at least one exchange had occurred.
+ if(saved.game.exchanges===undefined){
+  game.exchanges=saved.game.exchanged===false?0:1
+  delete game.exchanged
+ }
  if(!saved.game.seeds){
   game.seeds=game.board.map(c=>c?newSeed():null)
   for(const p of game.hand)if(p)for(const cell of p.cells)cell.push(newSeed())
@@ -17,10 +26,14 @@ try{
   save()
  }
 }catch{}
-function paint(el,c,seed){
+function paint(el,c,seed,age=0){
  if(!c) return
- const [light,dark]=colors[c].split(' ')
+ const [light,dark]=bakingColors[age].split(' ')
  el.classList.add('cookie')
+ if(perfect(age)){
+  el.classList.add('perfect')
+  el.setAttribute('aria-label','Goldbraun, doppelte Punkte für noch '+(darkStart-age)+' Züge')
+ }
  el.style.setProperty('--topping',topping(seed))
  el.style.setProperty('--light','#'+light)
  el.style.setProperty('--dark','#'+dark)
@@ -30,7 +43,7 @@ function board(){
  game.board.forEach((c,i)=>{
   const el=document.createElement('div')
   el.className='tile'+((Math.floor(i/27)+Math.floor(i%9/3))%2?' alt':'')
-  paint(el,c,game.seeds[i])
+  paint(el,c,game.seeds[i],game.ages[i])
   grid.append(el)
  })
 }
@@ -47,7 +60,19 @@ function shape(p,size){
  })
  return el
 }
+function renderForecast(){
+ const box=$('#forecast')
+ const next=game.upcoming
+ box.hidden=!previewEnabled || !next
+ box.replaceChildren()
+ if(box.hidden)return
+ const {part,rounds}=next
+ const name=specials[part.id-firstSpecial]
+ const icon=shape(part,Math.min(.78,2.4/Math.max(part.w,part.h))+'em')
+ box.append(icon,name+' in '+rounds+(rounds===1?' Runde':' Runden'))
+}
 function render(){
+ renderForecast()
  $('#progress').textContent='Formtausch · '+game.progress+' / '+exchangeInterval
 
  board()
@@ -69,7 +94,7 @@ function render(){
 }
 function save(){
  best=Math.max(best,game.score)
- try{localStorage.tetroku=JSON.stringify({game,best,scores,recorded})}catch{}
+ try{localStorage.tetroku=JSON.stringify({game,best,scores,recorded,previewEnabled})}catch{}
 }
 function place(x,y){
  const result=game.play(selected,x,y)
@@ -77,8 +102,12 @@ function place(x,y){
  selected=-1
  save()
  render()
- $('#note').textContent='+'+result.gain+' Punkte'+(result.count?'  ·  '+result.count+' geräumt  ·  Serie ×'+game.streak:'')
- result.cleared.forEach(k=>grid.children[k].animate([{background:'white',transform:'scale(1.2)'},{transform:'scale(1)'}],350))
+ const detail=result.bonus ? 'inkl. +'+result.bonus+' Goldbonus' : result.count+' geräumt'
+ $('#note').textContent='+'+result.gain+' Punkte'+(result.count?'  ·  '+detail:'')
+ result.cleared.forEach(k=>{
+  const background=result.golden.includes(k)?'#ffde48':'white'
+  grid.children[k].animate([{background,transform:'scale(1.2)'},{transform:'scale(1)'}],350)
+ })
  if(result.over) finish()
  else if(game.pending) exchangeMenu()
 }
@@ -174,7 +203,7 @@ function menu(){
  sample.className='sample'
  for(const c of [2,1,4]){
   const cookie=document.createElement('div')
-  paint(cookie,c,999+(c===4?0:c))
+  paint(cookie,c,999+(c===4?0:c),c===2?0:c===1?perfectStart:darkStart)
   sample.append(cookie)
  }
  panel.prepend(sample)
@@ -188,6 +217,17 @@ function menu(){
  }else action('Neues Spiel',start)
  action('Bestenliste',leaderboard,true)
  action('Spielregeln',()=>rules(menu),true)
+ const toggle=action('',()=>{
+  previewEnabled=!previewEnabled
+  updateToggle()
+  renderForecast()
+  save()
+ },true)
+ function updateToggle(){
+  toggle.textContent='Vorschau · '+(previewEnabled?'An':'Aus')
+  toggle.setAttribute('aria-pressed',String(previewEnabled))
+ }
+ updateToggle()
  action('Ende',()=>{
   save()
   if(location.protocol==='file:' && /Android/.test(navigator.userAgent)){
@@ -199,7 +239,17 @@ function menu(){
  },true)
 }
 function rules(back){
- show('So geht’s','Zieh drei Teile nacheinander aufs Blech oder tippe Teil und linke obere Ecke an. Volle Reihen, Spalten und 3×3-Boxen verschwinden. Pro Teil gibt’s 5 Punkte plus 1 je Keks. Für n geräumte Gruppen kommen 50 × n² × Serie dazu. Jeder Abräumer erhöht die Serie. Sie endet erst nach einem ganzen Dreiersatz ohne Räumung. Graue Teile passen gerade nicht. Nach 5, 10 und 15 Gruppen kommen schwierigere Formen dazu. Nach je 15 Gruppen tauschst du eine Form für künftige Teile aus.')
+ show('So geht’s','Zieh drei Teile nacheinander aufs Blech oder tippe Teil und Ziel an. Graue Teile passen gerade nicht. Volle Reihen, Spalten und 3×3-Boxen verschwinden.')
+ const steps=[
+  'Nach 5 weiteren Zügen sind Kekse 5 Züge lang goldbraun. Der Stern verdoppelt ihren Anteil an den Räumpunkten. Danach bleiben sie dunkel.',
+  'Pro Teil gibt’s 5 Punkte plus 1 je Keks. Für n Gruppen gibt’s 50 × n² × Serie. Jeder Abräumer erhöht die Serie. Ein Dreiersatz ohne Räumung beendet sie.',
+  'Nach je 15 Gruppen tauschst du eine Form. Die Vorschau zeigt Sonderformen 3 Dreiersätze vorher. Große Formen ab 7 Keksen kommen erst ab 30 Gruppen.'
+ ]
+ for(const text of steps){
+  const line=document.createElement('p')
+  line.textContent=text
+  panel.append(line)
+ }
  action('Zurück',back)
 }
 function leaderboard(){
@@ -243,7 +293,10 @@ function finish(){
  }
 }
 function exchangeMenu(){
- show('Formtausch','Welche Form soll wegfallen?')
+ const upcoming=game.upcoming
+ show('Formtausch',upcoming && previewEnabled ?
+  'Welche Form soll wegfallen? Tauschst du die angekündigte Form aus, entfällt sie.' :
+  'Welche Form soll wegfallen?')
  let outgoing,incoming
  function options(ids,select){
   const list=document.createElement('div')
@@ -253,6 +306,9 @@ function exchangeMenu(){
    const p=piece(id,0,1)
    const btn=document.createElement('button')
    btn.setAttribute('aria-label','Form '+(id+1))
+   if(unlockAt[id]>game.totalCleared){
+    btn.dataset.unlock='ab '+unlockAt[id]
+   }
    btn.append(shape(p,Math.min(.86,2.9/Math.max(p.w,p.h))+'em'))
    btn.onclick=()=>{
     for(const item of list.children)item.setAttribute('aria-pressed',String(item===btn))

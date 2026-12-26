@@ -102,17 +102,23 @@ test('Top ten retains previous ties and sorts new entries',()=>{
  assert.equal(scores[9].score,2)
 })
 
-test('Deals unlock in stages and stay unlocked after a swap',()=>{
+test('Unlock thresholds count groups across exchanges, even for newly swapped shapes',()=>{
  const g=new Game()
- for(const [progress,limit] of [[0,6],[4,6],[5,12],[9,12],[10,16],[14,16],[15,19]]){
+ g.active=Array.from({length:16},(_,id)=>id)
+ for(const [progress,highest] of [[0,5],[4,5],[5,11],[9,11],[10,15],[14,15],[15,15]]){
   g.progress=progress
-  const expected=g.active.filter(id=>limit===16 ? id<12 || id>=15 : id<limit)
+  const expected=g.active.filter(id=>id<=highest && (id<12 || id===15 || (id===12 && progress===15)))
   assert.deepEqual(g.available,expected)
   assert.equal(g.pending,progress===15)
-  g.deal()
-  assert.ok(g.hand.every(p=>g.available.includes(p.id)))
  }
- assert.ok(g.exchange(g.active[0],g.reserve[0]))
+ assert.ok(g.exchange(13,16))
+ assert.equal(g.totalCleared,15)
+ assert.ok(g.available.includes(12))
+ g.progress=14
+ assert.ok(!g.available.includes(14))
+ g.progress++
+ assert.ok(g.exchange(16,13))
+ assert.equal(g.totalCleared,30)
  assert.deepEqual(g.available,g.active)
 })
 test('A blocked horizontal piece becomes playable after clearing a row',()=>{
@@ -137,4 +143,74 @@ test('A gap inside a saved hand preserves the multiplier and cookie patterns',()
  assert.equal(restored.play(2,0,1).gain,106)
  assert.equal(restored.streak,2)
  assert.equal(restored.clearedThisHand,false)
+})
+
+test('Baking only advances on legal moves and dark cookies stay on the tray',()=>{
+ const g=new Game()
+ g.hand.fill(single)
+ g.play(0,0,0)
+ assert.equal(g.ages[0],0)
+ assert.equal(g.play(1,0,0),null)
+ assert.equal(g.ages[0],0)
+ for(let n=1;n<=13;n++){
+  g.hand.fill(single)
+  assert.ok(g.play(0,n%7,1+Math.floor(n/7)*3))
+  assert.equal(g.ages[0],Math.min(n,10))
+  assert.equal(g.board[0],1)
+ }
+})
+test('Five visible golden turns double only the corresponding clearing shares',()=>{
+ for(let age=0;age<=10;age++){
+  const g=new Game()
+  g.hand.fill(single)
+  g.board.fill(1,1,9)
+  g.ages.fill(age,1,4)
+  g.streak=2
+  const result=g.play(0,0,0)
+  const bonus=age>=5 && age<10 ? 50 : 0
+  assert.equal(result.bonus,bonus)
+  assert.equal(result.gain,156+bonus)
+  assert.equal(g.score,result.gain)
+  assert.ok(g.ages.every(age=>age===0))
+ }
+})
+test('A golden cookie counts for each cleared group at an intersection',()=>{
+ const g=new Game()
+ g.hand.fill(single)
+ g.board.fill(1,1,9)
+ for(const i of [9,10,11,18,19,20])g.board[i]=1
+ g.ages[1]=5
+ const result=g.play(0,0,0)
+ assert.equal(result.bonus,22)
+ assert.deepEqual(result.golden,[1])
+})
+test('Preview survives saving and delivers the exact special after three hands',()=>{
+ const g=new Game()
+ g.progress=10
+ g.deal()
+ const expected=g.upcoming.part
+ assert.equal(g.upcoming.rounds,3)
+ assert.ok(expected.id>=15)
+ assert.ok(g.hand.every(p=>p.id<12))
+ const restored=Object.assign(new Game(),JSON.parse(JSON.stringify(g)))
+ for(const remaining of [2,1]){
+  restored.deal()
+  assert.equal(restored.upcoming.rounds,remaining)
+  assert.ok(restored.hand.every(p=>p.id<12))
+ }
+ restored.deal()
+ assert.deepEqual(restored.hand.filter(p=>p.id>=12),[expected])
+ assert.equal(restored.upcoming.rounds,3)
+})
+test('Trading away an announced special cancels it and a replacement gets full notice',()=>{
+ const g=new Game()
+ g.progress=10
+ g.deal()
+ const out=g.upcoming.part.id
+ g.progress=15
+ assert.ok(g.exchange(out,g.reserve[0]))
+ assert.equal(g.upcoming,null)
+ g.deal()
+ assert.equal(g.upcoming.rounds,3)
+ assert.notEqual(g.upcoming.part.id,out)
 })

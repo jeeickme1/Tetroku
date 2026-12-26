@@ -6,7 +6,7 @@
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;height:100vh;display:grid;place-items:center;background-color:#fff2dc;background-image:linear-gradient(90deg,#ff849324 50%,transparent 50%),linear-gradient(#ff849324 50%,transparent 50%);background-size:38px 38px;font:bold 4em system-ui;color:#552f49}
-main{width:min(96vw,55vh);font-size:min(.96vw,.55vh);text-align:center;position:relative}
+main{width:min(96vw,51vh);font-size:min(.96vw,.51vh);text-align:center;position:relative}
 h1{font:1000 italic 14em/1.2 system-ui;margin:0;color:#ee3967;letter-spacing:-.07em;-webkit-text-stroke:1em white;paint-order:stroke fill;filter:drop-shadow(0 .045em #b53659);-webkit-text-stroke-width:.11em}
 h1 span{color:#18b8ac}
 header,section,footer{display:flex;align-items:center;justify-content:space-between}
@@ -40,7 +40,7 @@ article button{background:#087e83;color:white;padding:.7em 1.4em;border-radius:2
  radial-gradient(ellipse at 48% 41%,var(--light) 36%,var(--dark) 64%,#ae5925 68%,#67301c 78%);
  box-shadow:inset 0 .45em .2em #ffefa570,0 .45em .35em #321a2166}
 #note{margin-bottom:0}
-#progress{font-size:3.3em;color:#854631;margin-bottom:1em}
+#progress{font-size:3.3em;color:#854631}
 article{max-height:94vh;overflow:auto;touch-action:pan-y;padding:1.2em;box-shadow:inset 0 0 0 .25em #fff,inset 0 0 0 .4em #efc58a,0 .45em #b36444}
 article button{margin-top:.55em;width:100%;font-size:.94em;box-shadow:0 .16em #075359}
 article button.secondary{background:#ffdfb6;color:#693722;box-shadow:0 .16em #dea265}
@@ -62,13 +62,22 @@ input{width:100%;font:inherit;border:2px solid #d88a55;border-radius:.6em;paddin
 .rank{display:flex;justify-content:space-between;font-size:.86em;padding:.32em 0;border-bottom:1px dashed #d69a72;gap:.4em}
 .rank span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rank b{color:#087e83}
+.cookie.perfect{box-shadow:inset 0 0 0 .45em #ffed87,0 0 1em #ffa900}
+.tile.perfect:after{content:'';position:absolute;right:-3%;top:-5%;width:43%;height:43%;background:#fff26b;clip-path:polygon(50% 0,64% 32%,100% 37%,74% 62%,81% 99%,50% 81%,18% 99%,25% 63%,0 37%,36% 32%);filter:drop-shadow(0 1px #8c4312)}
+#info{height:11em;display:flex;align-items:center;justify-content:center;gap:3em}
+#forecast{background:#fff9ed;color:#086b70;border-radius:1em;font-size:3.3em;padding:0 .7em;display:flex;gap:.45em;align-items:center;height:2.7em}
+#forecast .shape{gap:.06em}
+#forecast .cookie{background:#087e83;box-shadow:none;border-radius:23%}
+.choices button[data-unlock]{position:relative;padding-bottom:.7em}
+[data-unlock]:after{content:attr(data-unlock);position:absolute;bottom:.03em;font-size:.68em}
+article p{touch-action:pan-y}
 </style>
 <main>
 <header><button id="menu" aria-label="Menü">☰</button><h1>Tetro<span>ku</span></h1><button id="help" aria-label="Spielregeln">?</button></header>
 <section><div class="stat"><small>Punkte</small><strong id="score"></strong></div><div class="stat"><small>Serie</small><strong id="combo"></strong></div><div class="stat"><small>👑 Rekord</small><strong id="best"></strong></div></section>
 <div id="tray"><div id="grid"></div></div>
 <div id="note">Zieh ein Teil aufs Blech!</div>
-<div id="progress"></div><footer></footer>
+<div id="info"><div id="progress"></div><div id="forecast" hidden></div></div><footer></footer>
 <div id="float"></div>
 </main>
 <div id="modal" hidden><article></article></div>
