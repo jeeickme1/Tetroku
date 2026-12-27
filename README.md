@@ -4,6 +4,8 @@
 
 Offline-Spiel für Android ab 8 mit aktueller Android System WebView. Die APK ist eine lokal signierte Testversion. Für Updates ohne Datenverlust muss derselbe Signaturschlüssel verwendet werden. Eine Deinstallation löscht den lokalen Rekord und die Partie.
 
+[Roadmap – geplante Fähigkeiten für goldbraune Kekse](ROADMAP.md)
+
 ## Spielen
 
 Ziehe ein Teil aufs Blech oder tippe erst das Teil und dann die Position der linken oberen Ecke seines umschließenden Rechtecks an. Die Orientierung ist vorgegeben. Wenn alle drei Teile verbraucht sind, kommen drei neue. Graue Teile passen momentan nicht und werden nach jedem Zug neu geprüft.
