@@ -23,3 +23,8 @@ Wer Kekse im richtigen Moment abräumt, soll sich für knappe Situationen eine z
 - [ ] Anhand der Ergebnisse festlegen, wie viele goldbraune Kekse einen Einsatz verdienen und wie viele Einsätze sich ansparen lassen.
 
 Die Fähigkeiten sind noch nicht umgesetzt. Ein Veröffentlichungstermin steht offen.
+
+## Highscore löschen
+
+- [ ] In der Bestenliste eine Option anbieten, um den lokalen Rekord zurückzusetzen und die Top 10 zu leeren.
+- [ ] Vor dem Löschen eine Bestätigung einholen. Die laufende Partie und die Einstellungen bleiben erhalten.
