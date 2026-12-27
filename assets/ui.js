@@ -19,12 +19,17 @@ try{
   game.exchanges=saved.game.exchanged===false?0:1
   delete game.exchanged
  }
+ if(saved.game.roundsPlayed===undefined){
+  // The earlier catalog ended at id 18. Preserve its three exclusions.
+  game.active.push(19,20,21)
+ }
+ game.prepareOffers()
  if(!saved.game.seeds){
   game.seeds=game.board.map(c=>c?newSeed():null)
   for(const p of game.hand)if(p)for(const cell of p.cells)cell.push(newSeed())
   game.clearedThisHand=game.streak>0 && game.hand.includes(null)
-  save()
  }
+ if(saved.game.roundsPlayed===undefined)save()
 }catch{}
 function paint(el,c,seed,age=0){
  if(!c) return
@@ -62,19 +67,32 @@ function shape(p,size){
 }
 function renderForecast(){
  const box=$('#forecast')
- const next=game.upcoming
- box.hidden=!previewEnabled || !next
  box.replaceChildren()
+ const alerts=[game.required,game.upcoming].filter(Boolean)
+ box.hidden=!previewEnabled || !alerts.length
  if(box.hidden)return
- const {part,rounds}=next
- const name=specials[part.id-firstSpecial]
- const icon=shape(part,Math.min(.78,2.4/Math.max(part.w,part.h))+'em')
- box.append(icon,name+' in '+rounds+(rounds===1?' Runde':' Runden'))
+ for(const next of alerts){
+  const {part,rounds}=next
+  const name=specials[part.id-firstSpecial]
+  const warning=document.createElement('div')
+  const mandatory=next===game.required
+  warning.className=mandatory?'warning required':'warning'
+  const icon=shape(part,Math.min(.83,2.4/Math.max(part.w,part.h))+'em')
+  const label=document.createElement('span')
+  const title=mandatory ? 'Pflicht' : name
+  const countdown='in '+rounds+(rounds===1?' Runde':' Runden')
+  label.append(title,document.createElement('br'),countdown)
+  warning.setAttribute('aria-label',name+' '+countdown)
+  warning.append(icon,label)
+  box.append(warning)
+ }
 }
 function render(){
  renderForecast()
- $('#progress').textContent='Formtausch · '+game.progress+' / '+exchangeInterval
-
+ const progress=$('#progress')
+ progress.replaceChildren()
+ progress.append('Tausch '+game.progress+' / '+exchangeInterval)
+ if(game.pair)progress.append(document.createElement('br'),'Paar '+game.pair.map(id=>sizes[id]).join(' + '))
  board()
  $('#score').textContent=game.score
  $('#best').textContent=best
@@ -85,6 +103,7 @@ function render(){
   el.className='slot'+(i===selected?' selected':'')
   if(p){
    el.append(shape(p,Math.min(7,26/Math.max(p.w,p.h))+'em'))
+   if(p.required)el.classList.add('must-play')
    el.disabled=!game.canPlace(p)
    if(el.disabled)el.setAttribute('aria-label','Passt momentan nicht')
    else el.onpointerdown=e=>begin(e,i)
@@ -243,7 +262,8 @@ function rules(back){
  const steps=[
   'Nach 5 weiteren Zügen sind Kekse 5 Züge lang goldbraun. Der Stern verdoppelt ihren Anteil an den Räumpunkten. Danach bleiben sie dunkel.',
   'Pro Teil gibt’s 5 Punkte plus 1 je Keks. Für n Gruppen gibt’s 50 × n² × Serie. Jeder Abräumer erhöht die Serie. Ein Dreiersatz ohne Räumung beendet sie.',
-  'Nach je 15 Gruppen tauschst du eine Form. Die Vorschau zeigt Sonderformen 3 Dreiersätze vorher. Große Formen ab 7 Keksen kommen erst ab 30 Gruppen.'
+  'Kleine Teile werden seltener. Alle 15 Gruppen wählst du ein Paar. Die leichte Form wird häufiger und beide kommen einmal zusammen.',
+  'Eine Runde sind drei Teile. Die Vorschau zeigt Sonderformen 3 Runden vorher, Pflichtteile 2. Alle drei Teile müssen aufs Blech, die Reihenfolge ist frei.'
  ]
  for(const text of steps){
   const line=document.createElement('p')
@@ -293,38 +313,33 @@ function finish(){
  }
 }
 function exchangeMenu(){
- const upcoming=game.upcoming
- show('Formtausch',upcoming && previewEnabled ?
-  'Welche Form soll wegfallen? Tauschst du die angekündigte Form aus, entfällt sie.' :
-  'Welche Form soll wegfallen?')
- let outgoing,incoming
- function options(ids,select){
-  const list=document.createElement('div')
-  list.className='choices'
-  panel.append(list)
-  ids.forEach(id=>{
-   const p=piece(id,0,1)
-   const btn=document.createElement('button')
-   btn.setAttribute('aria-label','Form '+(id+1))
-   if(unlockAt[id]>game.totalCleared){
-    btn.dataset.unlock='ab '+unlockAt[id]
-   }
-   btn.append(shape(p,Math.min(.86,2.9/Math.max(p.w,p.h))+'em'))
-   btn.onclick=()=>{
-    for(const item of list.children)item.setAttribute('aria-pressed',String(item===btn))
-    select(id)
-    confirm.disabled=outgoing===undefined||incoming===undefined
-   }
-   list.append(btn)
-  })
- }
- options(game.active,id=>outgoing=id)
- const question=document.createElement('p')
- question.textContent='Welche kommt dafür dazu?'
- panel.append(question)
- options(game.reserve,id=>incoming=id)
- const confirm=action('Tauschen',()=>{
-  if(game.exchange(outgoing,incoming)){
+ show('Formtausch','Wähle ein Paar mit '+game.pairTotal+' Keksen. Die leichte Form kommt bis zum nächsten Tausch häufiger. Beide Teile bekommst du einmal zusammen.')
+ const list=document.createElement('div')
+ list.className='pairs'
+ panel.append(list)
+ let selectedPair
+ game.offers.forEach((pair,index)=>{
+  const btn=document.createElement('button')
+  btn.setAttribute('aria-pressed','false')
+  const [easy,hard]=pair
+  btn.setAttribute('aria-label',sizes[easy]+'er und '+specials[hard-firstSpecial]+' mit '+sizes[hard]+' Keksen')
+  for(const id of pair){
+   const part=piece(id,0,1)
+   btn.append(shape(part,Math.min(1,4.5/part.w,3.2/part.h)+'em'))
+   if(id===easy)btn.append('+')
+  }
+  const numbers=document.createElement('b')
+  numbers.textContent=sizes[easy]+' + '+sizes[hard]
+  btn.append(numbers)
+  btn.onclick=()=>{
+   selectedPair=index
+   for(const item of list.children)item.setAttribute('aria-pressed',String(item===btn))
+   confirm.disabled=false
+  }
+  list.append(btn)
+ })
+ const confirm=action('Paar wählen',()=>{
+  if(game.exchange(selectedPair)){
    save()
    resume()
   }

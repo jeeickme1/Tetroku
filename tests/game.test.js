@@ -1,6 +1,6 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
-const {Game,piece}=require('../assets/game')
+const {Game,piece,drawWeight,sizes}=require('../assets/game')
 const single=piece(0,0,1)
 
 test('Only refill after the third legal move',()=>{
@@ -57,17 +57,15 @@ test('All five specials fit at edges in every orientation',()=>{
  }
 })
 
-test('16 distinct active shapes and three reserves',()=>{
+test('Three random exclusions and only basic pieces at the start',()=>{
  for(let n=0;n<100;n++){
   const g=new Game()
-  assert.equal(new Set(g.active).size,16)
-  assert.equal(g.reserve.length,3)
-  assert.ok(g.hand.every(p=>g.active.includes(p.id)))
+  assert.equal(new Set(g.active).size,sizes.length-3)
+  assert.ok(g.hand.every(p=>p.id<=5 && g.active.includes(p.id)))
  }
 })
 test('Exchange before next deal, carry excess, repeat after another 15',()=>{
  const g=new Game()
- const out=g.active[0], into=g.reserve[0]
  g.progress=14
  g.hand=[single,null,null]
  g.board.fill(1,1,9)
@@ -75,19 +73,19 @@ test('Exchange before next deal, carry excess, repeat after another 15',()=>{
  assert.equal(g.play(0,0,0).over,false)
  assert.ok(g.pending)
  assert.ok(g.hand.every(p=>!p))
- assert.equal(g.exchange(out,out),false)
- assert.ok(g.exchange(out,into))
- assert.ok(g.reserve.includes(out))
- assert.ok(g.active.includes(into))
+ const offers=structuredClone(g.offers)
+ assert.equal(g.exchange(3),false)
+ assert.ok(g.exchange(0))
+ assert.deepEqual(g.pair,offers[0])
  assert.equal(g.progress,1)
- assert.ok(g.hand.every(p=>g.active.includes(p.id)))
- assert.equal(g.exchange(into,out),false)
+ assert.ok(g.hand.every(p=>g.available.includes(p.id)))
+ assert.equal(g.exchange(1),false)
  g.progress+=13
  g.hand[0]=single
  g.board.fill(1,1,9)
  const remaining=g.hand.slice(1)
  g.play(0,0,0)
- assert.ok(g.exchange(into,out))
+ assert.ok(g.exchange(1))
  assert.deepEqual(g.hand.slice(1),remaining)
  assert.equal(g.progress,0)
 })
@@ -102,22 +100,25 @@ test('Top ten retains previous ties and sorts new entries',()=>{
  assert.equal(scores[9].score,2)
 })
 
-test('Unlock thresholds count groups across exchanges, even for newly swapped shapes',()=>{
+test('Unlock thresholds count groups across exchanges',()=>{
  const g=new Game()
- g.active=Array.from({length:16},(_,id)=>id)
- for(const [progress,highest] of [[0,5],[4,5],[5,11],[9,11],[10,15],[14,15],[15,15]]){
+ g.active=sizes.map((_,id)=>id)
+ for(const progress of [0,4,5,9,10,14,15]){
   g.progress=progress
-  const expected=g.active.filter(id=>id<=highest && (id<12 || id===15 || (id===12 && progress===15)))
-  assert.deepEqual(g.available,expected)
+  assert.equal(g.available.includes(6),progress>=5)
+  assert.equal(g.available.includes(15),progress>=10)
+  assert.equal(g.available.includes(12),progress>=15)
   assert.equal(g.pending,progress===15)
  }
- assert.ok(g.exchange(13,16))
+ g.prepareOffers()
+ assert.ok(g.exchange(2))
  assert.equal(g.totalCleared,15)
  assert.ok(g.available.includes(12))
  g.progress=14
- assert.ok(!g.available.includes(14))
+ assert.ok(!g.available.some(id=>sizes[id]>=7))
  g.progress++
- assert.ok(g.exchange(16,13))
+ g.prepareOffers()
+ assert.ok(g.exchange(2))
  assert.equal(g.totalCleared,30)
  assert.deepEqual(g.available,g.active)
 })
@@ -202,15 +203,102 @@ test('Preview survives saving and delivers the exact special after three hands',
  assert.deepEqual(restored.hand.filter(p=>p.id>=12),[expected])
  assert.equal(restored.upcoming.rounds,3)
 })
-test('Trading away an announced special cancels it and a replacement gets full notice',()=>{
+test('Each milestone gives three stable light/heavy choices, increasing from 9 to 11',()=>{
  const g=new Game()
- g.progress=10
- g.deal()
- const out=g.upcoming.part.id
+ for(const sum of [9,9,10,10,11,11,11]){
+  g.progress=15
+  g.prepareOffers()
+  assert.equal(g.offers.length,3)
+  assert.deepEqual(g.offers.map(([a,b])=>[sizes[a],sizes[b]]),[8,7,6].map(b=>[sum-b,b]))
+  const restored=Object.assign(new Game(),JSON.parse(JSON.stringify(g)))
+  restored.prepareOffers()
+  assert.deepEqual(restored.offers,g.offers)
+  assert.ok(g.exchange(0))
+  assert.equal(g.offers,null)
+ }
+})
+test('Singles and doubles decline as complex shapes gain weight, preference is temporary',()=>{
+ const g=new Game()
+ const weight=id=>drawWeight(id,g.difficulty,g.pair?.[0])
+ for(const id of [0,1,2,8,11]){
+  const values=[0,5,15,30,50,100].map(progress=>{
+   g.progress=progress
+   return weight(id)
+  })
+  for(let i=1;i<values.length;i++)assert.ok(id<=2 ? values[i]<values[i-1] : values[i]>values[i-1])
+ }
  g.progress=15
- assert.ok(g.exchange(out,g.reserve[0]))
- assert.equal(g.upcoming,null)
+ g.active=g.active.filter(id=>id!==0)
+ g.prepareOffers()
+ const base=weight(0)
+ g.exchange(0)
+ assert.ok(g.available.includes(0))
+ assert.equal(weight(0),3*base)
+ g.progress=15
+ g.prepareOffers()
+ g.exchange(1)
+ assert.ok(!g.available.includes(0))
+ assert.ok(weight(0)<base)
+})
+test('Both parts of a chosen pair arrive after two hands, even with a regular special due',()=>{
+ const g=new Game()
+ g.progress=15
+ g.prepareOffers()
+ g.exchange(0)
  g.deal()
- assert.equal(g.upcoming.rounds,3)
- assert.notEqual(g.upcoming.part.id,out)
+ const {partner,part,rounds}=g.required
+ assert.equal(rounds,2)
+ assert.equal(part.cells.length,8)
+ assert.equal(partner.cells.length,1)
+ const special=g.upcoming.part
+ g.upcoming.rounds=2
+ g.deal()
+ assert.equal(g.required.rounds,1)
+ assert.ok(g.hand.every(p=>p.cells.length<7))
+ const saved=Object.assign(new Game(),JSON.parse(JSON.stringify(g)))
+ saved.deal()
+ assert.deepEqual(saved.hand.find(p=>p.required),{...part,required:true})
+ assert.ok(saved.hand.some(p=>p.id===partner.id))
+ assert.ok(saved.hand.some(p=>p.id===special.id))
+ const requiredIndex=saved.hand.findIndex(p=>p.required)
+ saved.hand=saved.hand.map((p,i)=>i===requiredIndex?p:null)
+ assert.equal(saved.play((requiredIndex+1)%3,0,0),null)
+ assert.ok(saved.play(requiredIndex,0,0))
+ assert.ok(saved.hand.every(Boolean))
+})
+test('Extra large pieces roll from 5 through 10 percent, reset on hit or at cap, wait two full hands',t=>{
+ const g=new Game()
+ g.exchanges=2
+ const random=t.mock.method(Math,'random',()=>.10)
+ for(const next of [6,7,8,9,10,5]){
+  g.deal()
+  assert.equal(g.required,null)
+  assert.equal(g.largeChance,next)
+  assert.ok(g.hand.every(p=>p.cells.length<=6))
+ }
+ random.mock.mockImplementation(()=>.05)
+ g.deal()
+ assert.equal(g.largeChance,6)
+ assert.equal(g.required,null)
+ g.deal()
+ assert.equal(g.required.rounds,2)
+ assert.equal(g.largeChance,5)
+ const expected=structuredClone(g.required.part)
+ assert.ok(expected.cells.length>=7)
+ g.deal()
+ assert.equal(g.required.rounds,1)
+ assert.equal(g.largeChance,5)
+ g.deal()
+ assert.deepEqual(g.hand.find(p=>p.required),{...expected,required:true})
+})
+test('A new selection cannot overwrite a pending large piece',()=>{
+ const g=new Game()
+ g.progress=15
+ g.required={rounds:1,part:piece(13,1,1)}
+ g.prepareOffers()
+ g.exchange(1)
+ g.deal()
+ assert.ok(g.hand.some(p=>p.required && p.id===13))
+ assert.equal(g.required.rounds,2)
+ assert.equal(g.required.partner.id,1)
 })
